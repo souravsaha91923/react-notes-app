@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>React Notes Management App</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #1e293b; }
+    .navbar { background-color: #0f172a; color: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 1.4rem; font-weight: bold; color: #38bdf8; cursor: pointer; }
+    .nav-links { display: flex; gap: 1rem; align-items: center; }
+    .nav-link { color: #e2e8f0; background: none; border: none; font-size: 1rem; font-weight: 500; cursor: pointer; }
+    .nav-btn { background-color: #38bdf8; color: #0f172a; padding: 0.5rem 1rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1.25rem; }
+    .search-bar input { width: 100%; padding: 0.85rem 1rem; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 1rem; margin-bottom: 1.5rem; outline: none; }
+    .search-bar input:focus { border-color: #0284c7; }
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+    .note-card { background: #fff; padding: 1.25rem; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between; border-top: 4px solid #38bdf8; }
+    .note-card h3 { margin-bottom: 0.5rem; color: #0f172a; }
+    .note-card p { color: #475569; font-size: 0.95rem; margin-bottom: 1rem; white-space: pre-wrap; }
+    .note-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 0.75rem; }
+    .note-date { font-size: 0.8rem; color: #94a3b8; }
+    .card-actions { display: flex; gap: 0.5rem; }
+    .btn { border: none; padding: 0.4rem 0.75rem; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .btn-edit { background: #e0f2fe; color: #0369a1; }
+    .btn-delete { background: #fee2e2; color: #b91c1c; }
+    .note-form-card { background: #fff; max-width: 600px; margin: 0 auto; padding: 2rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .note-form-card h2 { margin-bottom: 1.25rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group input, .form-group textarea { width: 100%; padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; font-family: inherit; }
+    .form-actions { display: flex; gap: 0.75rem; }
+    .btn-primary { background: #0284c7; color: #fff; padding: 0.7rem 1.4rem; }
+    .btn-secondary { background: #e2e8f0; color: #334155; padding: 0.7rem 1.4rem; }
+    .empty-state { text-align: center; color: #64748b; margin-top: 3rem; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function Navbar({ onNavigate, onNewClick }) {
+      return (
+        <nav className="navbar">
+          <span className="brand" onClick={() => onNavigate('home')}>ReactNotes</span>
+          <div className="nav-links">
+            <button className="nav-link" onClick={() => onNavigate('home')}>All Notes</button>
+            <button className="nav-btn" onClick={onNewClick}>+ New Note</button>
+          </div>
+        </nav>
+      );
+    }
+
+    function NoteCard({ note, onEdit, onDelete }) {
+      return (
+        <div className="note-card">
+          <div>
+            <h3>{note.title}</h3>
+            <p>{note.content}</p>
+          </div>
+          <div className="note-footer">
+            <span className="note-date">{note.createdAt}</span>
+            <div className="card-actions">
+              <button className="btn btn-edit" onClick={() => onEdit(note)}>Edit</button>
+              <button className="btn btn-delete" onClick={() => onDelete(note.id)}>Delete</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function NoteForm({ initialData, onSave, onCancel }) {
+      const [title, setTitle] = useState('');
+      const [content, setContent] = useState('');
+
+      useEffect(() => {
+        if (initialData) {
+          setTitle(initialData.title);
+          setContent(initialData.content);
+        }
+      }, [initialData]);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!title.trim() || !content.trim()) return;
+        onSave({ title: title.trim(), content: content.trim() });
+      };
+
+      return (
+        <div className="note-form-card">
+          <h2>{initialData ? 'Edit Note' : 'Create New Note'}</h2>
+          <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <input
+                type="text"
+                placeholder="Note Title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <textarea
+                rows="6"
+                placeholder="Write your note here..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary">
+                {initialData ? 'Update Note' : 'Save Note'}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={onCancel}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    function App() {
+      const [notes, setNotes] = useState(() => {
+        const saved = localStorage.getItem('react_notes_app');
+        return saved ? JSON.parse(saved) : [];
+      });
+      const [view, setView] = useState('home');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [editingNote, setEditingNote] = useState(null);
+
+      useEffect(() => {
+        localStorage.setItem('react_notes_app', JSON.stringify(notes));
+      }, [notes]);
+
+      const handleSaveNote = (noteData) => {
+        if (editingNote) {
+          setNotes(notes.map((n) => (n.id === editingNote.id ? { ...n, ...noteData } : n)));
+          setEditingNote(null);
+        } else {
+          const newNote = {
+            id: Date.now(),
+            title: noteData.title,
+            content: noteData.content,
+            createdAt: new Date().toLocaleDateString(),
+          };
+          setNotes([newNote, ...notes]);
+        }
+        setView('home');
+      };
+
+      const handleDeleteNote = (id) => {
+        setNotes(notes.filter((note) => note.id !== id));
+      };
+
+      const handleEditClick = (note) => {
+        setEditingNote(note);
+        setView('form');
+      };
+
+      const filteredNotes = notes.filter(
+        (note) =>
+          note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          note.content.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      return (
+        <div>
+          <Navbar
+            onNavigate={(page) => { setEditingNote(null); setView(page); }}
+            onNewClick={() => { setEditingNote(null); setView('form'); }}
+          />
+          <main className="container">
+            {view === 'home' ? (
+              <>
+                <div className="search-bar">
+                  <input
+                    type="text"
+                    placeholder="Search notes by title or content..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                {filteredNotes.length === 0 ? (
+                  <p className="empty-state">
+                    {notes.length === 0 ? 'No notes yet. Click "+ New Note" to create one!' : 'No matching notes found.'}
+                  </p>
+                ) : (
+                  <div className="notes-grid">
+                    {filteredNotes.map((note) => (
+                      <NoteCard
+                        key={note.id}
+                        note={note}
+                        onEdit={handleEditClick}
+                        onDelete={handleDeleteNote}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <NoteForm
+                initialData={editingNote}
+                onSave={handleSaveNote}
+                onCancel={() => { setEditingNote(null); setView('home'); }}
+              />
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
